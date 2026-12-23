@@ -1,69 +1,148 @@
-import Image from "next/image";
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { makeCard } from "@/lib/card";
+
+type Note = { id: string; text: string };
 
 export default function Home() {
+  const [text, setText] = useState("");
+  const [note, setNote] = useState<Note | null>(null);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    try {
+      setNote(JSON.parse(localStorage.getItem("note") ?? "null"));
+    } catch {}
+  }, []);
+
+  async function send() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await fetch("/api/notes", {
+        method: "POST",
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json();
+      if (data.error) setMessage(data.error);
+      else if (data.support)
+        setMessage(
+          "It sounds like things are really heavy. You matter. Please talk to someone you trust today. If you are in danger now, call 112.",
+        );
+      else if (data.note) {
+        setNote(data.note);
+        try {
+          localStorage.setItem("note", JSON.stringify(data.note));
+        } catch {}
+      } else setMessage("Your note is saved. There is no stranger's note yet.");
+    } catch {
+      setMessage("Couldn't send. Check your connection and try again.");
+    }
+    setBusy(false);
+  }
+
+  function download(file: File) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    setMessage("Image saved. Post it on your story or feed.");
+  }
+
+  async function share() {
+    try {
+      const file = await makeCard(note!.text);
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          text: `Get a note from a stranger: ${location.origin}`,
+        });
+      } else download(file);
+    } catch (e) {
+      if ((e as Error)?.name !== "AbortError")
+        setMessage("Couldn't share. Try Save image.");
+    }
+  }
+
+  function postOnX() {
+    const text = `A stranger left this for me: “${note!.text}”`;
+    window.open(
+      `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(location.origin)}`,
+      "_blank",
+      "noopener",
+    );
+  }
+
+  async function report() {
+    const res = await fetch(`/api/notes/${note!.id}/report`, {
+      method: "POST",
+    });
+    setMessage(
+      res.ok ? "Reported. Thank you." : "Couldn't report that. Try again.",
+    );
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main>
+      <p className="brand">Pass It to 2027</p>
+      {note ? (
+        <>
+          <h1>A stranger left this for you</h1>
+          <blockquote>“{note.text}”</blockquote>
+          <button onClick={share}>Share my card</button>
+          <button
+            className="ghost"
+            onClick={async () => download(await makeCard(note.text))}
+          >
+            Save image
+          </button>
+          <button className="ghost" onClick={postOnX}>
+            Post on X
+          </button>
+          <button
+            className="ghost"
+            onClick={() => {
+              setNote(null);
+              setText("");
+              setMessage("");
+              try {
+                localStorage.removeItem("note");
+              } catch {}
+            }}
+          >
+            Leave another line
+          </button>
+          <button className="link" onClick={report}>
+            Report this note
+          </button>
+        </>
+      ) : (
+        <>
+          <h1>Leave something for a stranger going into 2027</h1>
+          <p>
+            Write one line of advice or encouragement. Then you get one back.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+          <label htmlFor="line">Your line</label>
+          <textarea
+            id="line"
+            maxLength={140}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="The thing you wish someone told you this year…"
+          />
+          <small>
+            {text.length} / 140. Anonymous. No names, links or phone numbers.
+          </small>
+          <button onClick={send} disabled={busy || !text.trim()}>
+            {busy ? "Passing it on…" : "Pass it on"}
+          </button>
+        </>
+      )}
+      <p role="status">{message}</p>
+      <Link href="/wall">See the wall</Link>
+    </main>
   );
 }
