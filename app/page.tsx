@@ -142,7 +142,9 @@ export default function Home() {
         </>
       )}
       <p role="status">{message}</p>
-      <Link href="/wall">See the wall</Link>
+      <Link className="btn" href="/wall">
+        See the wall
+      </Link>
     </main>
   );
 }
