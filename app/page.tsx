@@ -134,7 +134,7 @@ export default function Home() {
             placeholder="The thing you wish someone told you this year…"
           />
           <small>
-            {text.length} / 140. Anonymous. No names, links or phone numbers.
+            {text.length} / 240. Anonymous. No names, links or phone numbers.
           </small>
           <button onClick={send} disabled={busy || !text.trim()}>
             {busy ? "Passing it on…" : "Pass it on"}
