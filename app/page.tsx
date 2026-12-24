@@ -128,7 +128,7 @@ export default function Home() {
           <label htmlFor="line">Your line</label>
           <textarea
             id="line"
-            maxLength={140}
+            maxLength={240}
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="The thing you wish someone told you this year…"
