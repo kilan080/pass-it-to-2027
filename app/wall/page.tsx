@@ -20,7 +20,9 @@ export default async function Wall() {
           “{d.data().text}”
         </p>
       ))}
-      <Link href="/">Leave your own line</Link>
+      <Link className="btn" href="/">
+        Leave your own line
+      </Link>
     </main>
   );
 }
